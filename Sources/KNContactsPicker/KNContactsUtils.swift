@@ -27,7 +27,6 @@ struct KNContactUtils {
             CNContactFamilyNameKey,
             CNContactGivenNameKey,
             CNContactImageDataAvailableKey,
-            CNContactImageDataKey,
             CNContactThumbnailImageDataKey,
             CNContactEmailAddressesKey,
             CNContactPhoneNumbersKey,

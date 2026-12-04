@@ -13,6 +13,8 @@ import Contacts
 protocol KNContactsPickerControllerPresentationDelegate: AnyObject {
     func contactPickerDidCancel(_ picker: KNContactsPickerController)
     func contactPickerDidSelect(_ picker: KNContactsPickerController)
+    // Swiped down without a selection: already dismissed.
+    func contactPickerWasDismissed(_ picker: KNContactsPickerController)
 }
 
 class KNContactsPickerController: UITableViewController {
@@ -64,6 +66,11 @@ class KNContactsPickerController: UITableViewController {
         self.navigationItem.hidesSearchBarWhenScrolling = false
         
         self.configureButtons(count: self.selectedContacts.count)
+        
+        // Until the contacts are loaded: `KNContactsPicker` removes it.
+        let spinner = UIActivityIndicatorView(style: .medium)
+        spinner.startAnimating()
+        self.tableView.backgroundView = spinner
     }
     
     func configureButtons(count: Int) {
@@ -206,6 +213,10 @@ extension KNContactsPickerController: UIAdaptivePresentationControllerDelegate {
     
     func presentationControllerDidAttemptToDismiss(_ presentationController: UIPresentationController) {
         self.confirmCancel()
+    }
+    
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        self.presentationDelegate?.contactPickerWasDismissed(self)
     }
     
 }

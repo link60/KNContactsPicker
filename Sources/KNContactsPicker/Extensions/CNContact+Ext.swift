@@ -22,9 +22,12 @@ extension CNContact {
                                                   shouldScale: scaled)
     }
     
+    // The thumbnail of a fetched contact; the full-size image only if the caller provided it
+    // (`userProvided` contacts). Reading a key that wasn't fetched raises an exception.
     func getImage() -> UIImage? {
-        guard self.imageDataAvailable, let contactImageData = self.imageData else { return nil }
-        return UIImage(data: contactImageData, scale: 1.0)
+        let data = (isKeyAvailable(CNContactThumbnailImageDataKey) ? thumbnailImageData : nil)
+            ?? (isKeyAvailable(CNContactImageDataKey) ? imageData : nil)
+        return data.flatMap { UIImage(data: $0) }
     }
     
     func getFullName(using formatter: CNContactFormatter) -> String {

@@ -78,6 +78,7 @@ class KNContactCell: UITableViewCell {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         self.contentView.addSubview(profileImageView)
         self.containerView.addArrangedSubview(nameLabel)
+        self.containerView.addArrangedSubview(subtitleLabel)
        
         self.contentView.addSubview(containerView)
         
@@ -178,17 +179,11 @@ class KNContactCell: UITableViewCell {
     public func set(contactModel: KNContactCellModel) {
         self.nameLabel.text = contactModel.getName()
         self.subtitleLabel.text = contactModel.getSubtitle()
+        self.subtitleLabel.isHidden = self.subtitleLabel.text?.isEmpty ?? true
         
         let image = contactModel.getImage(with: self.profileImageView.bounds, scaled: self.profileImageView.shouldScale)
         self.profileImageView.image = image
         self.profileImageView.highlightedImage = image
-        
-        if !self.subtitleLabel.text!.isEmpty {
-            self.containerView.addArrangedSubview(subtitleLabel)
-            subtitleLabel.topAnchor.constraint(equalTo: self.nameLabel.bottomAnchor, constant: 0).isActive = true
-            subtitleLabel.leadingAnchor.constraint(equalTo: self.containerView.leadingAnchor).isActive = true
-            subtitleLabel.trailingAnchor.constraint(equalTo: self.containerView.trailingAnchor).isActive = true
-        }
     }
 }
 #endif

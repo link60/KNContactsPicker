@@ -62,6 +62,9 @@ struct KNContactCellModel {
             return getFirstPhoneNumber()
         case .emailAddress:
             return getFirstEmailAddress()
+        case .emailOrPhoneNumber:
+            let email = getFirstEmailAddress()
+            return email.isEmpty ? getFirstPhoneNumber() : email
         }
     }
     

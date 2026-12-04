@@ -18,14 +18,14 @@ open class KNContactsPicker: UINavigationController {
     
     let contactPickerController = KNContactsPickerController(style: .insetGrouped)
     
+    // Set on the main thread.
     private var sortingOutcome: KNSortingOutcome? {
         didSet {
-            DispatchQueue.main.async {
-                self.contactPickerController.contacts = self.sortingOutcome?.sortedContacts ?? []
-                self.contactPickerController.sortedContacts = self.sortingOutcome?.contactsSortedInSections ?? [:]
-                self.contactPickerController.sections = self.sortingOutcome?.sections ?? []
-                self.contactPickerController.tableView.reloadData()
-            }
+            self.contactPickerController.contacts = self.sortingOutcome?.sortedContacts ?? []
+            self.contactPickerController.sortedContacts = self.sortingOutcome?.contactsSortedInSections ?? [:]
+            self.contactPickerController.sections = self.sortingOutcome?.sections ?? []
+            self.contactPickerController.tableView.reloadData()
+            self.contactPickerController.tableView.backgroundView = nil
         }
     }
     
@@ -51,21 +51,28 @@ open class KNContactsPicker: UINavigationController {
     }
     
     func fetchContacts() {
-        DispatchQueue.global(qos: .background).async {
-            switch self.settings.pickerContactsSource {
+        // Read on the main thread, used on a global queue. `.userInitiated`: in `.background`,
+        // contactsd reads the store with throttled I/O and the list can stay empty for seconds.
+        let settings = self.settings
+        DispatchQueue.global(qos: .userInitiated).async {
+            switch settings.pickerContactsSource {
                 case .userProvided:
-                    self.sortingOutcome = KNContactUtils.sortContactsIntoSections(contacts: self.settings.pickerContactsList, sortingType: self.settings.displayContactsSortedBy)
+                    self.display(KNContactUtils.sortContactsIntoSections(contacts: settings.pickerContactsList, sortingType: settings.displayContactsSortedBy))
                 case .default:
-                    self.requestAndSortContacts()
+                    self.requestAndSortContacts(settings: settings)
             }
         }
     }
     
-    private func requestAndSortContacts() {
+    private func display(_ outcome: KNSortingOutcome) {
+        DispatchQueue.main.async { self.sortingOutcome = outcome }
+    }
+    
+    private func requestAndSortContacts(settings: KNPickerSettings) {
         KNContactsAuthorisation.requestAccess(conditionToEnableContact: settings.conditionToDisplayContact) { rst in
             switch rst {
                 case .success(let resultContacts):
-                    self.sortingOutcome = KNContactUtils.sortContactsIntoSections(contacts: resultContacts, sortingType: self.settings.displayContactsSortedBy)
+                    self.display(KNContactUtils.sortContactsIntoSections(contacts: resultContacts, sortingType: settings.displayContactsSortedBy))
                     
                 case .failure(let failureReason):
                     if failureReason != .pendingAuthorisation {

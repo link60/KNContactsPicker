@@ -1,7 +1,7 @@
 Pod::Spec.new do |spec|
 
   spec.name         = "KNContactsPicker"
-  spec.version      = "0.3.0"
+  spec.version      = "0.4.0"
   spec.summary      = "KNContactsPicker is a modern, highly customisable contacts picker with search and multi-selection options."
 
   spec.description  = <<-DESC
@@ -16,7 +16,7 @@ Pod::Spec.new do |spec|
   spec.social_media_url   = "http://twitter.com/dragosrobertn"
 
   spec.swift_version = '5.0'
-  spec.platform     = :ios, "12.0"
+  spec.platform     = :ios, "16.0"
 
   spec.source       = { :git => "https://github.com/dragosrobertn/KNContactsPicker.git", :tag => "#{spec.version}" }
 

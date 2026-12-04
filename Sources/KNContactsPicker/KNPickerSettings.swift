@@ -22,6 +22,8 @@ public enum KNContactSubtitleInfo {
     case phoneNumber
     case emailAddress
     case organizationName
+    // The first email address, otherwise the first phone number.
+    case emailOrPhoneNumber
 }
 
 public enum KNContactsSource {

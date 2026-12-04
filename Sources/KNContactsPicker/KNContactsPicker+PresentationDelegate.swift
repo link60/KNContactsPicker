@@ -11,28 +11,35 @@ import Foundation
 
 extension KNContactsPicker: KNContactsPickerControllerPresentationDelegate {
     
+    // The delegate is called once the picker is dismissed, so it can present on the host.
+    
     func contactPickerDidCancel(_ picker: KNContactsPickerController) {
         self.dismiss(animated: true, completion: {
-            self.contactPickingDelegate?.contactPicker(didFailPicking: KNContactFetchingError.userCancelled)
+            self.notifyCancel()
         })
+    }
+    
+    func contactPickerWasDismissed(_ picker: KNContactsPickerController) {
+        self.notifyCancel()
     }
     
     func contactPickerDidSelect(_ picker: KNContactsPickerController) {
         let contacts = picker.getSelectedContacts()
         
         self.dismiss(animated: true, completion: {
-            if contacts.count > 1 {
-                self.contactPickingDelegate?.contactPicker(didSelect: contacts)
+            switch contacts.count {
+                case 0:
+                    self.notifyCancel()
+                case 1:
+                    self.contactPickingDelegate?.contactPicker(didSelect: contacts[0])
+                default:
+                    self.contactPickingDelegate?.contactPicker(didSelect: contacts)
             }
-            else {
-                guard let onlyContact = contacts.first else {
-                    let error: Error = KNContactFetchingError.fetchRequestFailed
-                    return (self.contactPickingDelegate?.contactPicker(didFailPicking: error))!
-                }
-                self.contactPickingDelegate?.contactPicker(didSelect: onlyContact)
-            }
-            
         })
+    }
+    
+    private func notifyCancel() {
+        self.contactPickingDelegate?.contactPicker(didCancel: KNContactFetchingError.userCancelled)
     }
 }
 #endif
