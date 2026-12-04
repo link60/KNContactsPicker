@@ -7,19 +7,14 @@
 //
 
 #if os(iOS)
-import Contacts
+@preconcurrency import Contacts
 
 typealias KNSortingOutcome = (sections: [String], sortedContacts: [CNContact], contactsSortedInSections: [String: [CNContact]])
 
-public typealias KNFilteringPredicate = (_ contact: CNContact) -> Bool
+// Called off the main thread (`conditionToDisplayContact`) as well as on it.
+public typealias KNFilteringPredicate = @Sendable (_ contact: CNContact) -> Bool
 
 struct KNContactUtils {
-    
-    static func getContactsKeyDescriptors() -> [CNKeyDescriptor] {
-        var array = self.getAllContactsKeys() as [CNKeyDescriptor]
-        array.append(CNContactFormatter.descriptorForRequiredKeys(for: .fullName))
-        return array
-    }
     
     static func getBasicDisplayKeys() -> [CNKeyDescriptor] {
         var array = [
@@ -35,42 +30,6 @@ struct KNContactUtils {
         
         array.append(CNContactFormatter.descriptorForRequiredKeys(for: .fullName))
         return array
-    }
-    
-    static func getAllContactsKeys() -> [String] {
-        return [
-            //                CNContactNoteKey,
-            CNContactTypeKey,
-            CNContactDatesKey,
-            CNContactUrlAddressesKey,
-            CNContainerTypeKey,
-            CNContainerNameKey,
-            CNContainerIdentifierKey,
-            CNContactRelationsKey,
-            CNContactSocialProfilesKey,
-            CNContactPhoneticOrganizationNameKey,
-            CNContactInstantMessageAddressesKey,
-            CNContactGivenNameKey,
-            CNContactMiddleNameKey,
-            CNContactFamilyNameKey,
-            CNContactPreviousFamilyNameKey,
-            CNContactPostalAddressesKey,
-            CNContactPhoneNumbersKey,
-            CNContactNameSuffixKey,
-            CNContactNicknameKey,
-            CNContactOrganizationNameKey,
-            CNContactDepartmentNameKey,
-            CNContactJobTitleKey,
-            CNContactPhoneticGivenNameKey,
-            CNContactPhoneticFamilyNameKey,
-            CNContactPhoneticMiddleNameKey,
-            CNContactImageDataAvailableKey,
-            CNContactImageDataKey,
-            CNContactThumbnailImageDataKey,
-            CNContactEmailAddressesKey,
-            CNContactBirthdayKey,
-            CNContactNonGregorianBirthdayKey
-        ]
     }
     
     static let otherSectionTitle = "#"
@@ -136,7 +95,7 @@ struct KNContactUtils {
 }
 
 
-public enum KNContactSortingOption {
+public enum KNContactSortingOption: Sendable {
     case familyName
     case givenName
 }

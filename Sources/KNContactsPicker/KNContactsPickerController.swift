@@ -11,6 +11,7 @@ import UIKit
 import Contacts
 import SwiftUI
 
+@MainActor
 protocol KNContactsPickerControllerPresentationDelegate: AnyObject {
     func contactPickerDidCancel(_ picker: KNContactsPickerController)
     func contactPickerDidSelect(_ picker: KNContactsPickerController)
@@ -22,7 +23,6 @@ protocol KNContactsPickerControllerPresentationDelegate: AnyObject {
 
 class KNContactsPickerController: UITableViewController {
     public var settings: KNPickerSettings = KNPickerSettings()
-    public weak var delegate: KNContactPickingDelegate?
     public weak var presentationDelegate: KNContactsPickerControllerPresentationDelegate?
     
     private let CELL_ID = "KNContactCell"
@@ -70,7 +70,6 @@ class KNContactsPickerController: UITableViewController {
         super.viewDidLoad()
         
         self.tableView.register(KNContactCell.self, forCellReuseIdentifier: CELL_ID)
-        self.navigationItem.largeTitleDisplayMode = .always
         self.navigationItem.title = settings.pickerTitle
         self.tableView.rowHeight = UITableView.automaticDimension
         self.tableView.estimatedRowHeight = 60
@@ -225,7 +224,7 @@ class KNContactsPickerController: UITableViewController {
         let disabled = ( shouldDisableSelection && !selectedContacts.contains(contact) ) || settings.conditionToDisableContact(contact)
         
         let selected = selectedContacts.contains(contact)
-        cell.set(contactModel: contactModel)
+        cell.set(contactModel: contactModel, displayScale: tableView.traitCollection.displayScale)
         
         cell.setDisabled(disabled: disabled)
         cell.setSelected(selected, animated: false)

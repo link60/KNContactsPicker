@@ -11,13 +11,13 @@ import Foundation
 import Contacts
 import UIKit
 
-public enum KNContactsPickerMode {
+public enum KNContactsPickerMode: Sendable {
     case singleDeselectOthers
     case singleReselect
     case multiple
 }
 
-public enum KNContactSubtitleInfo {
+public enum KNContactSubtitleInfo: Sendable {
     case none
     case phoneNumber
     case emailAddress
@@ -26,12 +26,12 @@ public enum KNContactSubtitleInfo {
     case emailOrPhoneNumber
 }
 
-public enum KNContactsSource {
+public enum KNContactsSource: Sendable {
     case `default`
     case userProvided
 }
 
-public enum KNContactCellImageOptions {
+public enum KNContactCellImageOptions: Sendable {
     case contactImage
     case initials
     case userProvidedImage
@@ -65,10 +65,6 @@ public struct KNPickerSettings {
     // Enum value whether the contact picker should allow a single or multiple contacts
     public var selectionMode: KNContactsPickerMode = .singleDeselectOthers
     
-    // Boolean whether picker should immediately return the first contact picked
-    // when the picker selectionMode is .single
-    public var immediatelyReturnAfterSingleSelection: Bool = false
-    
     // The pick button title to display when no contacts have been selected
     public var defaultPickButtonTitle: String = "Done"
     
@@ -82,9 +78,6 @@ public struct KNPickerSettings {
     // The pick button title to display when contacts have been selected.
     // You may specify a string formatting for one number representing the number of selected contacts.
     public var selectedContactsPickButtonTitle: String = "Select %d"
-    
-    // Boolean value whether to show number of selected contacts
-    public var showSelectionCountInPickButton: Bool = true
     
     
     // The clear selection button

@@ -106,4 +106,21 @@ final class KNContactsPickerTests: XCTestCase {
         XCTAssertEqual(KNContactCellModel(contact: member, settings: settings, formatter: formatter).getSubtitle(), "Already a member")
         XCTAssertEqual(KNContactCellModel(contact: other, settings: settings, formatter: formatter).getSubtitle(), "paul@example.invalid")
     }
+
+    private final class Delegate: KNContactPickingDelegate {}
+
+    @MainActor
+    func testThePickerRetainsItsDelegateUntilItsOnlyCall() {
+        var delegate: Delegate? = Delegate()
+        weak let weakDelegate = delegate
+        let picker = KNContactsPicker(delegate: delegate, settings: KNPickerSettings())
+        delegate = nil
+        XCTAssertNotNil(weakDelegate, "retained until the picker closes")
+
+        var calls = 0
+        picker.notifyDelegate { _ in calls += 1 }
+        picker.notifyDelegate { _ in calls += 1 }
+        XCTAssertEqual(calls, 1)
+        XCTAssertNil(weakDelegate, "released after its call")
+    }
 }

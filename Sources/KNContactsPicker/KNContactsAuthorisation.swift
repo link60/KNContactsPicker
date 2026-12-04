@@ -7,8 +7,8 @@
 //
 
 #if canImport(UIKit) && canImport(Contacts)
-import UIKit
-import Contacts
+import Foundation
+@preconcurrency import Contacts
 
 public enum KNContactFetchingError: Error {
     // When access was already requested but denied
@@ -30,11 +30,12 @@ public enum KNContactFetchingError: Error {
     case userCancelled
 }
 
-class KNContactsAuthorisation {
-    static let contactStore = CNContactStore()
+enum KNContactsAuthorisation {
+    typealias Completion = @Sendable (Result<[CNContact], KNContactFetchingError>) -> Void
     
-    static func requestAccess(conditionToEnableContact: @escaping KNFilteringPredicate, completion: @escaping ((Result<[CNContact], KNContactFetchingError>) -> Void)) {
-        
+    // Calls `completion` on the calling queue, or on the access request's one.
+    static func requestAccess(conditionToEnableContact: @escaping KNFilteringPredicate, completion: @escaping Completion) {
+        let store = CNContactStore()
         let status = CNContactStore.authorizationStatus(for: .contacts)
         switch status {
                 
@@ -42,18 +43,19 @@ class KNContactsAuthorisation {
                 return completion(.failure(.insufficientAccess))
                 
             case CNAuthorizationStatus.notDetermined:
-                contactStore.requestAccess(for: .contacts, completionHandler: { (granted, error) -> Void in
-                    granted ? KNContactsAuthorisation.requestAccess(conditionToEnableContact: conditionToEnableContact, completion: completion) : completion(.failure(.accessNotGranted))
-                })
+                // The store stays alive until the answer: the closure holds it.
+                store.requestAccess(for: .contacts) { granted, _ in
+                    granted ? fetchContacts(from: store, conditionToEnableContact: conditionToEnableContact, completion: completion) : completion(.failure(.accessNotGranted))
+                }
                 return completion(.failure(.pendingAuthorisation))
                 
             case CNAuthorizationStatus.authorized:
-                return fetchContacts(conditionToEnableContact: conditionToEnableContact, completion: completion)
+                return fetchContacts(from: store, conditionToEnableContact: conditionToEnableContact, completion: completion)
                 
             default:
                 // `.limited` (iOS 18): only the contacts shared with the app, read like the others.
                 guard isLimited(status) else { return completion(.failure(.unknownAuthorisation)) }
-                return fetchContacts(conditionToEnableContact: conditionToEnableContact, completion: completion)
+                return fetchContacts(from: store, conditionToEnableContact: conditionToEnableContact, completion: completion)
         }
         
     }
@@ -69,26 +71,22 @@ class KNContactsAuthorisation {
         return false
     }
     
-    private static func fetchContacts(conditionToEnableContact: KNFilteringPredicate, completion: ((Result<[CNContact], KNContactFetchingError>) -> Void)) {
+    private static func fetchContacts(from store: CNContactStore, conditionToEnableContact: KNFilteringPredicate, completion: Completion) {
         var allContacts = [CNContact]()
         let fetchRequestKeys = CNContactFetchRequest(keysToFetch: KNContactUtils.getBasicDisplayKeys())
         
         do {
-            try self.contactStore.enumerateContacts(with: fetchRequestKeys, usingBlock: { (contact, stop) -> Void in
+            try store.enumerateContacts(with: fetchRequestKeys) { contact, _ in
                 if conditionToEnableContact(contact) {
                     allContacts.append(contact)
                 }
-            })
+            }
             return completion(.success(allContacts))
         }
         
         catch {
             return completion(.failure(.fetchRequestFailed))
         }
-    }
-    
-    static func checkAuthorisationStatus() -> CNAuthorizationStatus {
-        return CNContactStore.authorizationStatus(for: .contacts)
     }
 }
 #endif

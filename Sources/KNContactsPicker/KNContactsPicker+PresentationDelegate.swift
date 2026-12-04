@@ -35,15 +35,15 @@ extension KNContactsPicker: KNContactsPickerControllerPresentationDelegate {
                 case 0:
                     self.notifyCancel()
                 case 1:
-                    self.contactPickingDelegate?.contactPicker(didSelect: contacts[0])
+                    self.notifyDelegate { $0.contactPicker(didSelect: contacts[0]) }
                 default:
-                    self.contactPickingDelegate?.contactPicker(didSelect: contacts)
+                    self.notifyDelegate { $0.contactPicker(didSelect: contacts) }
             }
         })
     }
     
     private func notifyCancel() {
-        self.contactPickingDelegate?.contactPicker(didCancel: KNContactFetchingError.userCancelled)
+        self.notifyDelegate { $0.contactPicker(didCancel: KNContactFetchingError.userCancelled) }
     }
 }
 #endif

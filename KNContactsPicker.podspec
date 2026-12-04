@@ -1,14 +1,14 @@
 Pod::Spec.new do |spec|
 
   spec.name         = "KNContactsPicker"
-  spec.version      = "0.7.0"
+  spec.version      = "0.8.0"
   spec.summary      = "KNContactsPicker is a modern, highly customisable contacts picker with search and multi-selection options."
 
   spec.description  = <<-DESC
   A modern, highly customisable contact picker with multi-selection options that closely resembles the behaviour of the ContactsUI's CNContactPickerViewController.
                    DESC
 
-  spec.homepage     = "https://github.com/dragosrobertn/KNContactsPicker"
+  spec.homepage     = "https://github.com/link60/KNContactsPicker"
 
   spec.license      = { :type => "MIT", :file => "LICENSE" }
 
@@ -18,7 +18,7 @@ Pod::Spec.new do |spec|
   spec.swift_version = '5.0'
   spec.platform     = :ios, "16.0"
 
-  spec.source       = { :git => "https://github.com/dragosrobertn/KNContactsPicker.git", :tag => "#{spec.version}" }
+  spec.source       = { :git => "https://github.com/link60/KNContactsPicker.git", :tag => "#{spec.version}" }
 
   spec.source_files  = "Sources/KNContactsPicker/*.swift", "Sources/KNContactsPicker/Extensions/*.swift"
 

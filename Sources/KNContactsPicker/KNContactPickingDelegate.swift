@@ -9,7 +9,8 @@
 #if canImport(Contacts)
 import Contacts
 
-@available(OSX 10.11, *)
+// Called on the main thread once the picker is dismissed, so the host can present:
+// one method per close. The picker retains its delegate until then.
 public protocol KNContactPickingDelegate: AnyObject {
     func contactPicker(didFailPicking error: Error)
     func contactPicker(didCancel error: Error)
@@ -17,7 +18,6 @@ public protocol KNContactPickingDelegate: AnyObject {
     func contactPicker(didSelect contacts: [CNContact])
 }
 
-@available(OSX 10.11, *)
 public extension KNContactPickingDelegate {
     func contactPicker(didFailPicking error: Error) { }
     func contactPicker(didCancel error: Error) { }

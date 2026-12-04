@@ -12,13 +12,13 @@ import Contacts
 
 extension CNContact {
     
-    func imageWithGradient(gradient: GradientColors, bounds: CGRect, scaled: Bool, formatter: CNContactFormatter) -> UIImage? {
+    func imageWithGradient(gradient: GradientColors, bounds: CGRect, scale: CGFloat, formatter: CNContactFormatter) -> UIImage {
         let name = formatter.string(from: self)
         return UIImage.createWithGradientFromText(text: name?.initials ?? "",
                                                   gradient: gradient,
                                                   circular: true,
                                                   bounds: bounds,
-                                                  shouldScale: scaled)
+                                                  scale: scale)
     }
     
     // The thumbnail of a fetched contact; the full-size image only if the caller provided it

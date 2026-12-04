@@ -96,14 +96,15 @@ class KNContactCell: UITableViewCell {
         set { super.accessibilityTraits = newValue }
     }
 
-    public func set(contactModel: KNContactCellModel) {
+    // `displayScale`: the table's, a dequeued cell may not have its traits yet.
+    func set(contactModel: KNContactCellModel, displayScale: CGFloat) {
         self.nameLabel.text = contactModel.getName()
         self.subtitleLabel.text = contactModel.getSubtitle()
         // Only on change: a stack view can lose count of repeated `isHidden` and keep a label hidden.
         let hidesSubtitle = self.subtitleLabel.text?.isEmpty ?? true
         if self.subtitleLabel.isHidden != hidesSubtitle { self.subtitleLabel.isHidden = hidesSubtitle }
 
-        let image = contactModel.getImage(with: self.profileImageView.bounds, scaled: self.profileImageView.shouldScale)
+        let image = contactModel.getImage(with: self.profileImageView.bounds, scale: displayScale)
         self.profileImageView.image = image
     }
 }

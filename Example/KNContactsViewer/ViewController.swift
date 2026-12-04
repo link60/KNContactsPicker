@@ -19,9 +19,9 @@ class ViewController: UIViewController, UITableViewDelegate {
         settings.conditionToDisplayContact = { _ in
             return true
         }
-        settings.conditionToDisableContact = { [weak self] contact in
-            return self?.contacts.contains(contact) ?? false
-        }
+        // The predicates may run off the main thread: a snapshot, not `self`.
+        let pickedIdentifiers = Set(contacts.map(\.identifier))
+        settings.conditionToDisableContact = { pickedIdentifiers.contains($0.identifier) }
 
         let controller = KNContactsPicker(delegate: self, settings: settings)
         

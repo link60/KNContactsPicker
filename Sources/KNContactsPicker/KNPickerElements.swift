@@ -9,7 +9,8 @@
 #if canImport(UIKit)
 import UIKit
 
-struct KNPickerElements {
+@MainActor
+enum KNPickerElements {
     
     // Standard bar buttons: system style, pointer effect, inherited tint.
     static func selectButton(_ count: Int, action: Selector, target: UIViewController, settings: KNPickerSettings) -> UIBarButtonItem {
@@ -59,20 +60,9 @@ struct KNPickerElements {
         
         searchResultsController.hidesNavigationBarDuringPresentation = false
         searchResultsController.obscuresBackgroundDuringPresentation = false
-        searchResultsController.navigationItem.largeTitleDisplayMode = .always
         searchResultsController.searchBar.placeholder = settings.searchBarPlaceholder
         
         controller.definesPresentationContext = true
-        
-        if #available(iOS 13.0, *) {
-            
-            let transparentAppearance = UINavigationBarAppearance().copy()
-            transparentAppearance.configureWithTransparentBackground()
-            
-            searchResultsController.navigationItem.standardAppearance = transparentAppearance
-            searchResultsController.navigationItem.compactAppearance = transparentAppearance
-            searchResultsController.navigationItem.scrollEdgeAppearance = transparentAppearance
-        }
         
         return searchResultsController
     }

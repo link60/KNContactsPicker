@@ -8,17 +8,16 @@
 
 #if canImport(UIKit) && canImport(Contacts)
 import UIKit
-import Contacts
+@preconcurrency import Contacts
 
 open class KNContactsPicker: UINavigationController {
     
     var settings: KNPickerSettings = KNPickerSettings()
-    weak var contactPickingDelegate: KNContactPickingDelegate!
-    private var contacts: [CNContact] = []
+    // Retained until the picker closes, then released (`notifyDelegate`).
+    var contactPickingDelegate: KNContactPickingDelegate?
     
     let contactPickerController = KNContactsPickerController(style: .insetGrouped)
     
-    // Set on the main thread.
     private var sortingOutcome: KNSortingOutcome? {
         didSet {
             self.contactPickerController.contacts = self.sortingOutcome?.sortedContacts ?? []
@@ -34,10 +33,8 @@ open class KNContactsPicker: UINavigationController {
         self.fetchContacts()
         
         self.navigationBar.prefersLargeTitles = true
-        self.navigationItem.largeTitleDisplayMode = .always
         
         contactPickerController.settings = settings
-        contactPickerController.delegate = contactPickingDelegate
         contactPickerController.presentationDelegate = self
         
         self.presentationController?.delegate = contactPickerController
@@ -50,45 +47,51 @@ open class KNContactsPicker: UINavigationController {
         self.settings = settings
     }
     
+    // One call per close: the delegate is released first.
+    func notifyDelegate(_ call: (KNContactPickingDelegate) -> Void) {
+        guard let delegate = contactPickingDelegate else { return }
+        contactPickingDelegate = nil
+        call(delegate)
+    }
+    
     func fetchContacts() {
-        // Read on the main thread, used on a global queue. `.userInitiated`: in `.background`,
-        // contactsd reads the store with throttled I/O and the list can stay empty for seconds.
-        let settings = self.settings
+        // `.userInitiated`: in `.background`, contactsd reads the store with throttled I/O
+        // and the list can stay empty for seconds.
+        let source = settings.pickerContactsSource
+        let list = settings.pickerContactsList
+        let sorting = settings.displayContactsSortedBy
+        let condition = settings.conditionToDisplayContact
         DispatchQueue.global(qos: .userInitiated).async {
-            switch settings.pickerContactsSource {
+            switch source {
                 case .userProvided:
-                    self.display(KNContactUtils.sortContactsIntoSections(contacts: settings.pickerContactsList, sortingType: settings.displayContactsSortedBy), limitedAccess: false)
+                    self.display(KNContactUtils.sortContactsIntoSections(contacts: list, sortingType: sorting), limitedAccess: false)
                 case .default:
-                    self.requestAndSortContacts(settings: settings)
+                    KNContactsAuthorisation.requestAccess(conditionToEnableContact: condition) { result in
+                        switch result {
+                            case .success(let contacts):
+                                self.display(KNContactUtils.sortContactsIntoSections(contacts: contacts, sortingType: sorting), limitedAccess: KNContactsAuthorisation.isLimited)
+                            case .failure(.pendingAuthorisation):
+                                break
+                            case .failure(let reason):
+                                DispatchQueue.main.async {
+                                    self.dismiss(animated: true) {
+                                        self.notifyDelegate { $0.contactPicker(didFailPicking: reason) }
+                                    }
+                                }
+                        }
+                    }
             }
         }
     }
     
-    private func display(_ outcome: KNSortingOutcome, limitedAccess: Bool) {
+    // From any queue.
+    private nonisolated func display(_ outcome: KNSortingOutcome, limitedAccess: Bool) {
+        // Fetched `CNContact`s are immutable (unlike `CNMutableContact`): safe to hand over.
+        nonisolated(unsafe) let outcome = outcome
         DispatchQueue.main.async {
             self.sortingOutcome = outcome
             self.contactPickerController.showsLimitedAccessNotice = limitedAccess
         }
     }
-    
-    private func requestAndSortContacts(settings: KNPickerSettings) {
-        KNContactsAuthorisation.requestAccess(conditionToEnableContact: settings.conditionToDisplayContact) { rst in
-            switch rst {
-                case .success(let resultContacts):
-                    self.display(KNContactUtils.sortContactsIntoSections(contacts: resultContacts, sortingType: settings.displayContactsSortedBy), limitedAccess: KNContactsAuthorisation.isLimited)
-                    
-                case .failure(let failureReason):
-                    if failureReason != .pendingAuthorisation {
-                        DispatchQueue.main.async {
-                            self.dismiss(animated: true, completion: {
-                                self.contactPickingDelegate?.contactPicker(didFailPicking: failureReason)
-                            })
-                        }
-                    }
-            }
-        }
-        
-    }
-    
 }
 #endif
