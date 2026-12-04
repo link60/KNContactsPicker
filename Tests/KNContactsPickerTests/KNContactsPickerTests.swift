@@ -92,4 +92,18 @@ final class KNContactsPickerTests: XCTestCase {
         XCTAssertEqual(KNContactCellModel(contact: phoneOnly, settings: settings, formatter: formatter).getSubtitle(), "06 39 98 00 02")
         XCTAssertEqual(KNContactCellModel(contact: neither, settings: settings, formatter: formatter).getSubtitle(), "")
     }
+
+    func testDisabledContactSubtitleReplacesTheSubtitle() {
+        var settings = KNPickerSettings()
+        settings.subtitleDisplayInfo = .emailOrPhoneNumber
+        settings.conditionToDisableContact = { $0.emailAddresses.contains { $0.value == "member@example.invalid" } }
+        let formatter = CNContactFormatter()
+        let member = contact("Ana", "Roux", emails: ["member@example.invalid"])
+        let other = contact("Paul", "Petit", emails: ["paul@example.invalid"])
+
+        XCTAssertEqual(KNContactCellModel(contact: member, settings: settings, formatter: formatter).getSubtitle(), "member@example.invalid")
+        settings.disabledContactSubtitle = "Already a member"
+        XCTAssertEqual(KNContactCellModel(contact: member, settings: settings, formatter: formatter).getSubtitle(), "Already a member")
+        XCTAssertEqual(KNContactCellModel(contact: other, settings: settings, formatter: formatter).getSubtitle(), "paul@example.invalid")
+    }
 }

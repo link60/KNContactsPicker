@@ -72,7 +72,8 @@ class KNContactsPickerController: UITableViewController {
         self.tableView.register(KNContactCell.self, forCellReuseIdentifier: CELL_ID)
         self.navigationItem.largeTitleDisplayMode = .always
         self.navigationItem.title = settings.pickerTitle
-        self.tableView.sectionIndexColor = UIColor.lightGray
+        self.tableView.rowHeight = UITableView.automaticDimension
+        self.tableView.estimatedRowHeight = 60
         
         self.searchResultsController = KNPickerElements.searchResultsController(settings: settings, controller: self)
         self.navigationItem.searchController = searchResultsController
@@ -126,13 +127,28 @@ class KNContactsPickerController: UITableViewController {
     func configureButtons(count: Int) {
         self.navigationItem.rightBarButtonItem = KNPickerElements.selectButton(count, action: #selector(completeSelection), target: self, settings: settings)
         
+        var leftItems = [KNPickerElements.cancelButton(action: #selector(cancelPicking), target: self)]
         if count > 0 {
-            self.navigationItem.leftBarButtonItem = KNPickerElements.clearButton(count, action: #selector(clearSelected), target: self, settings: settings)
+            leftItems.append(KNPickerElements.clearButton(action: #selector(clearSelected), target: self, settings: settings))
         }
         else if (settings.showSelectAllContactsButton && settings.selectionMode == .multiple) {
-            self.navigationItem.leftBarButtonItem = KNPickerElements.clearButton(count, action: #selector(selectAllSelected), target: self, settings: settings)
+            leftItems.append(KNPickerElements.selectAllButton(action: #selector(selectAllSelected), target: self, settings: settings))
+        }
+        self.navigationItem.leftBarButtonItems = leftItems
+    }
+    
+    // Escape on a hardware keyboard (iPad, Mac).
+    override var keyCommands: [UIKeyCommand]? {
+        [UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(cancelPicking))]
+    }
+    
+    // With a selection, the same choice as a swipe down; otherwise closes.
+    @objc func cancelPicking() {
+        guard presentedViewController == nil else { return }
+        if selectedContacts.isEmpty {
+            self.presentationDelegate?.contactPickerDidCancel(self)
         } else {
-            self.navigationItem.leftBarButtonItem = nil
+            self.confirmCancel(from: self.navigationItem.leftBarButtonItems?.first)
         }
     }
     
@@ -142,7 +158,7 @@ class KNContactsPickerController: UITableViewController {
     
     @objc func selectAllSelected() {
         let contactsToAdd = isFiltering ? filteredContacts : contacts
-        selectedContacts = Set(contactsToAdd)
+        selectedContacts = Set(contactsToAdd.filter { !settings.conditionToDisableContact($0) })
     }
     
     @objc func completeSelection() {
@@ -165,7 +181,7 @@ class KNContactsPickerController: UITableViewController {
         }
     }
     
-    fileprivate func confirmCancel() {
+    fileprivate func confirmCancel(from anchor: UIBarButtonItem?) {
         let firstContactsName = selectedContacts.first?.getFullName(using: formatter) ?? ""
         
         let alert = KNPickerElements.pullToDismissAlert(count: selectedContacts.count,
@@ -173,7 +189,7 @@ class KNContactsPickerController: UITableViewController {
                                                         settings: settings,
                                                         controller: self)
         
-        alert.popoverPresentationController?.barButtonItem = self.navigationItem.rightBarButtonItem
+        alert.popoverPresentationController?.barButtonItem = anchor
         
         self.present(alert, animated: true, completion: nil)
     }
@@ -214,10 +230,6 @@ class KNContactsPickerController: UITableViewController {
         cell.setDisabled(disabled: disabled)
         cell.setSelected(selected, animated: false)
         return cell
-    }
-    
-    override open func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
-        return 50
     }
     
     override open func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
@@ -261,7 +273,7 @@ extension KNContactsPickerController: UIAdaptivePresentationControllerDelegate {
     }
     
     func presentationControllerDidAttemptToDismiss(_ presentationController: UIPresentationController) {
-        self.confirmCancel()
+        self.confirmCancel(from: self.navigationItem.rightBarButtonItem)
     }
     
     func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {

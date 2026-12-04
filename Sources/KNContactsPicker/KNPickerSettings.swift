@@ -59,6 +59,8 @@ public struct KNPickerSettings {
     // If the condition matches, the cell will be shown in a disabled state.
     // Otherwise it will be active and selectable.
     public var conditionToDisableContact: KNFilteringPredicate = { _ in false }
+    // Replaces the subtitle of a contact matching `conditionToDisableContact`, e.g. "Already a member".
+    public var disabledContactSubtitle: String? = nil
     
     // Enum value whether the contact picker should allow a single or multiple contacts
     public var selectionMode: KNContactsPickerMode = .singleDeselectOthers
@@ -86,7 +88,7 @@ public struct KNPickerSettings {
     
     
     // The clear selection button
-    public var clearSelectionButtonTitle: String = " Clear"
+    public var clearSelectionButtonTitle: String = "Clear"
     
     
     // MARK: SEARCH SETTINGS

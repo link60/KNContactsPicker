@@ -62,6 +62,7 @@ struct KNContactCellModel {
     }
     
     func getSubtitle() -> String {
+        if let reason = settings.disabledContactSubtitle, settings.conditionToDisableContact(contact) { return reason }
         let subtitleOption = settings.subtitleDisplayInfo
         switch subtitleOption {
         case .none:
