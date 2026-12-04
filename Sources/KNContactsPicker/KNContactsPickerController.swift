@@ -27,6 +27,8 @@ class KNContactsPickerController: UITableViewController {
     
     private let CELL_ID = "KNContactCell"
     private let formatter =  CNContactFormatter()
+    // Decoded thumbnails and drawn initials, by contact identifier.
+    private let imageCache = NSCache<NSString, UIImage>()
     
     var searchResultsController: UISearchController?
     var contacts: [CNContact] = []
@@ -47,7 +49,8 @@ class KNContactsPickerController: UITableViewController {
             self.configureButtons(count: newValue.count)
         }
         didSet{
-            self.tableView.reloadData()
+            // Selection and disabled states of the visible rows; the others are set when shown.
+            self.tableView.reconfigureRows(at: self.tableView.indexPathsForVisibleRows ?? [])
         }
     }
     
@@ -201,7 +204,7 @@ class KNContactsPickerController: UITableViewController {
     override open func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: CELL_ID, for: indexPath) as! KNContactCell
         let contact = self.getContact(at: indexPath)
-        let contactModel = KNContactCellModel(contact: contact, settings: settings, formatter: formatter)
+        let contactModel = KNContactCellModel(contact: contact, settings: settings, formatter: formatter, imageCache: imageCache)
         
         let disabled = ( shouldDisableSelection && !selectedContacts.contains(contact) ) || settings.conditionToDisableContact(contact)
         
@@ -218,13 +221,15 @@ class KNContactsPickerController: UITableViewController {
     }
     
     override open func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        // The selection is `selectedContacts`; the table's own one would outlive `reconfigureRows`.
+        tableView.deselectRow(at: indexPath, animated: false)
         let contact = self.getContact(at: indexPath)
         self.toggleSelected(contact)
     }
     
     // MARK: Section Index Title
     override func sectionIndexTitles(for tableView: UITableView) -> [String]? {
-        return self.sections
+        return isFiltering ? nil : self.sections
     }
     
     override func tableView(_ tableView: UITableView, sectionForSectionIndexTitle title: String, at index: Int) -> Int {
@@ -237,11 +242,8 @@ class KNContactsPickerController: UITableViewController {
 extension KNContactsPickerController: UISearchResultsUpdating {
     
     func filterContentForSearchText(_ searchText: String) {
-        let filteredContacts = self.contacts.filter({( currentContact: CNContact) -> Bool in
-            return (currentContact.getFullName(using: formatter).lowercased().contains(searchText.lowercased()))
-        })
-        let outcome = KNContactUtils.sortContactsIntoSections(contacts: filteredContacts, sortingType: .givenName)
-        self.filteredContacts = outcome.sortedContacts
+        // `contacts` is already in the `displayContactsSortedBy` order.
+        self.filteredContacts = KNContactUtils.filter(self.contacts, searchText: searchText, formatter: formatter)
     }
     
     

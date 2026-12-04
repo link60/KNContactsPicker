@@ -73,96 +73,65 @@ struct KNContactUtils {
         ]
     }
     
-    static func sortByGivenName(c1: CNContact, c2:CNContact) -> Bool {
-        if c1.givenName == c2.givenName {
-            return c1.familyName < c2.familyName
-        }
-        
-        let c1Name = c1.givenName == "" ? c1.familyName : c1.givenName
-        let c2Name = c2.givenName == "" ? c2.familyName : c2.givenName
-        
-        return c1Name < c2Name
-    }
+    static let otherSectionTitle = "#"
     
-    static func sortByFamilyName(c1: CNContact, c2:CNContact) -> Bool {
-        if c1.familyName == c2.familyName {
-            return c1.givenName < c2.givenName
-        }
-
-        let c1Name = c1.familyName == "" ? c1.givenName : c1.familyName
-        let c2Name = c2.familyName == "" ? c2.givenName : c2.familyName
-        
-        return c1Name < c2Name
-    }
-    
-    static func sortContactsIntoSections(contacts: [CNContact], sortingType: KNContactSortingOption) -> (sections: [String], sortedContacts: [CNContact], contactsSortedInSections: [String: [CNContact]]) {
+    // Sorted with `localizedStandardCompare` (accents, case and numbers as people expect).
+    // A contact without the sorting name falls back to the other name, then to the organisation.
+    // Sections: the first letter without accent nor case, "#" (digits, symbols, no name) last.
+    static func sortContactsIntoSections(contacts: [CNContact], sortingType: KNContactSortingOption) -> KNSortingOutcome {
+        let sorted = contacts
+            .map { contact -> (contact: CNContact, key: (primary: String, secondary: String), section: String) in
+                let key = sortingKey(for: contact, sortingType: sortingType)
+                return (contact, key, sectionTitle(for: key.primary))
+            }
+            .sorted { lhs, rhs in
+                let lhsOther = lhs.section == otherSectionTitle, rhsOther = rhs.section == otherSectionTitle
+                if lhsOther != rhsOther { return rhsOther }
+                let primary = lhs.key.primary.localizedStandardCompare(rhs.key.primary)
+                if primary != .orderedSame { return primary == .orderedAscending }
+                return lhs.key.secondary.localizedStandardCompare(rhs.key.secondary) == .orderedAscending
+            }
         
         var sections: [String] = []
-        var sortedContacts: [CNContact] = []
-        var sortedContactsInSection: [String: [CNContact]] = [:]
-        let ALL_OTHERS_VALUE = "#"
-        
-        
-        switch sortingType {
-        case .givenName:
-            sortedContacts = contacts.sorted(by: { sortByGivenName(c1: $0, c2: $1) })
-            for contact in sortedContacts {
-                sortedContactsInSection = self.addToSortedContacts(sortedContactsInSection, contact: contact, groupBy: {
-                    if (decideOnLetter(for: contact.givenName) == ALL_OTHERS_VALUE) {
-                        return self.decideOnLetter(for: contact.familyName)
-                    }
-                    return String(contact.givenName.first!).uppercased()
-                })
-            }
-        case .familyName:
-            sortedContacts = contacts.sorted(by: { sortByFamilyName(c1: $0, c2: $1) })
-            for contact in sortedContacts {
-                sortedContactsInSection = self.addToSortedContacts(sortedContactsInSection, contact: contact, groupBy: {
-                    if (decideOnLetter(for: contact.familyName) == ALL_OTHERS_VALUE) {
-                        return self.decideOnLetter(for: contact.givenName)
-                    }
-                    return String(contact.familyName.first!).uppercased()
-                })
-            }
+        var contactsInSections: [String: [CNContact]] = [:]
+        for item in sorted {
+            if contactsInSections[item.section] == nil { sections.append(item.section) }
+            contactsInSections[item.section, default: []].append(item.contact)
         }
-        
-        
-        var containsSpecialKey = false
-        var specialKey = String()
-        
-        
-        if sections.contains(ALL_OTHERS_VALUE) {
-            containsSpecialKey.toggle()
-            specialKey = ALL_OTHERS_VALUE
-            sections.removeAll { $0 == ALL_OTHERS_VALUE }
-        }
-        
-        sections = Array(sortedContactsInSection.keys).sorted()
-        
-        for digit in 0...9 {
-            sections.move(String(digit), to: sections.count - 1)
-        }
-        
-        if containsSpecialKey {
-            sections.append(specialKey)
-        }
-        
-        return (sections, sortedContacts, sortedContactsInSection)
+        return (sections, sorted.map { $0.contact }, contactsInSections)
     }
     
-    static private func addToSortedContacts(_ sortedContacts: [String: [CNContact]], contact: CNContact, groupBy groupingFunction: () -> String) -> [String: [CNContact]] {
-        
-        var sorted = sortedContacts
-        let section = groupingFunction()
-        var contactsArray = sortedContacts[section] ?? [CNContact]()
-        contactsArray.append(contact)
-        sorted[section] = contactsArray
-        return sorted
+    static func sortingKey(for contact: CNContact, sortingType: KNContactSortingOption) -> (primary: String, secondary: String) {
+        let names = sortingType == .familyName ? (contact.familyName, contact.givenName) : (contact.givenName, contact.familyName)
+        if !names.0.isEmpty { return (names.0, names.1) }
+        if !names.1.isEmpty { return (names.1, "") }
+        return (contact.isKeyAvailable(CNContactOrganizationNameKey) ? contact.organizationName : "", "")
     }
     
-    static private func decideOnLetter(for word: String, initial: String = "#", returnFull: Bool = false) -> String {
-        if (word.isEmpty) { return initial }
-        return returnFull ? String(word).uppercased() : String(word.first!).uppercased()
+    // "É" → "E", "Æ" → "A", "ø" → "O"; a letter of another script keeps its own section.
+    static func sectionTitle(for name: String) -> String {
+        guard let first = name.first else { return otherSectionTitle }
+        let latin = String(first).applyingTransform(StringTransform("Latin-ASCII"), reverse: false) ?? String(first)
+        guard let letter = latin.first, letter.isLetter else { return otherSectionTitle }
+        return String(letter).uppercased()
+    }
+    
+    // Name and email addresses with `localizedStandardContains` ("helene" finds "Hélène");
+    // phone numbers by digits when the text looks like a number. The order is kept.
+    static func filter(_ contacts: [CNContact], searchText: String, formatter: CNContactFormatter) -> [CNContact] {
+        let text = searchText.trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty else { return contacts }
+        let digits = text.filter { $0.isNumber }
+        let looksLikeNumber = !digits.isEmpty && text.allSatisfy { $0.isNumber || " +-().".contains($0) }
+        
+        return contacts.filter { contact in
+            if contact.getFullName(using: formatter).localizedStandardContains(text) { return true }
+            if contact.isKeyAvailable(CNContactEmailAddressesKey),
+               contact.emailAddresses.contains(where: { ($0.value as String).localizedStandardContains(text) }) { return true }
+            if looksLikeNumber, contact.isKeyAvailable(CNContactPhoneNumbersKey),
+               contact.phoneNumbers.contains(where: { $0.value.stringValue.filter { $0.isNumber }.contains(digits) }) { return true }
+            return false
+        }
     }
 }
 

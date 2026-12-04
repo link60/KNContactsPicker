@@ -14,11 +14,13 @@ struct KNContactCellModel {
     private var contact: CNContact
     private var settings: KNPickerSettings
     private var formatter: CNContactFormatter
+    private var imageCache: NSCache<NSString, UIImage>?
     
-    init(contact: CNContact, settings: KNPickerSettings, formatter: CNContactFormatter) {
+    init(contact: CNContact, settings: KNPickerSettings, formatter: CNContactFormatter, imageCache: NSCache<NSString, UIImage>? = nil) {
         self.contact = contact
         self.settings = settings
         self.formatter = formatter
+        self.imageCache = imageCache
     }
     
     func getName() -> String {
@@ -26,6 +28,14 @@ struct KNContactCellModel {
     }
     
     func getImage(with bounds: CGRect, scaled: Bool) -> UIImage? {
+        let key = contact.identifier as NSString
+        if let image = imageCache?.object(forKey: key) { return image }
+        let image = makeImage(with: bounds, scaled: scaled)
+        if let image = image { imageCache?.setObject(image, forKey: key) }
+        return image
+    }
+    
+    private func makeImage(with bounds: CGRect, scaled: Bool) -> UIImage? {
         let initialsBgColors = settings.contactInitialsBackgroundColor
         let userProvidedImage = settings.contactCellUserProvidedImage
         let order = settings.contactCellImageOptionOrder
@@ -37,7 +47,7 @@ struct KNContactCellModel {
                     image = contact.getImage()
                 }
                 if item == .initials {
-                    image = contact.imageWithGradient(gradient: initialsBgColors, bounds: bounds, scaled: scaled)
+                    image = contact.imageWithGradient(gradient: initialsBgColors, bounds: bounds, scaled: scaled, formatter: formatter)
                 }
                 if item == .userProvidedImage {
                     image = userProvidedImage

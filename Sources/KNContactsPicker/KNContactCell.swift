@@ -179,7 +179,9 @@ class KNContactCell: UITableViewCell {
     public func set(contactModel: KNContactCellModel) {
         self.nameLabel.text = contactModel.getName()
         self.subtitleLabel.text = contactModel.getSubtitle()
-        self.subtitleLabel.isHidden = self.subtitleLabel.text?.isEmpty ?? true
+        // Only on change: a stack view can lose count of repeated `isHidden` and keep a label hidden.
+        let hidesSubtitle = self.subtitleLabel.text?.isEmpty ?? true
+        if self.subtitleLabel.isHidden != hidesSubtitle { self.subtitleLabel.isHidden = hidesSubtitle }
         
         let image = contactModel.getImage(with: self.profileImageView.bounds, scaled: self.profileImageView.shouldScale)
         self.profileImageView.image = image
