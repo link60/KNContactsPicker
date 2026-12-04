@@ -16,7 +16,7 @@ pod 'KNContactsPicker', git: 'https://github.com/link60/KNContactsPicker.git', t
 
 ## Requirements
 - iOS 16+
-- Swift 5.9+ (builds without warnings in the Swift 6 language mode)
+- Swift 5.10+ (builds without warnings in the Swift 6 language mode)
 
 # Features
 - Three selection modes: single deselect (others are disabled after the first pick), single reselect, multiple
