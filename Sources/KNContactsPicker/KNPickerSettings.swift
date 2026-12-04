@@ -96,6 +96,13 @@ public struct KNPickerSettings {
     // The text to display when search results are shown
     public var searchResultSectionTitle: String = "Top name matches"
     
+    // MARK: LIMITED ACCESS (iOS 18)
+    
+    // Shown above the list when only some contacts are shared with the app
+    public var limitedAccessMessage: String = "Only the contacts shared with the app are shown."
+    // Opens the system picker to share more contacts (not on Mac Catalyst)
+    public var limitedAccessShareButtonTitle: String = "Share More Contacts"
+    
     // MARK: PULL TO DIMISS ALERT
     
     // The Pull to dimiss alert title

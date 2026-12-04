@@ -23,6 +23,10 @@ extension KNContactsPicker: KNContactsPickerControllerPresentationDelegate {
         self.notifyCancel()
     }
     
+    func contactPickerNeedsReload(_ picker: KNContactsPickerController) {
+        self.fetchContacts()
+    }
+    
     func contactPickerDidSelect(_ picker: KNContactsPickerController) {
         let contacts = picker.getSelectedContacts()
         

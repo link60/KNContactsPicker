@@ -9,12 +9,15 @@
 #if canImport(UIKit) && canImport(Contacts)
 import UIKit
 import Contacts
+import SwiftUI
 
 protocol KNContactsPickerControllerPresentationDelegate: AnyObject {
     func contactPickerDidCancel(_ picker: KNContactsPickerController)
     func contactPickerDidSelect(_ picker: KNContactsPickerController)
     // Swiped down without a selection: already dismissed.
     func contactPickerWasDismissed(_ picker: KNContactsPickerController)
+    // More contacts were shared with the app (limited access).
+    func contactPickerNeedsReload(_ picker: KNContactsPickerController)
 }
 
 class KNContactsPickerController: UITableViewController {
@@ -30,6 +33,14 @@ class KNContactsPickerController: UITableViewController {
     var filteredContacts: [CNContact] = []
     var sortedContacts: [String: [CNContact]] = [:]
     var sections: [String] = []
+    
+    // Limited access (iOS 18): a notice above the list.
+    var showsLimitedAccessNotice = false {
+        didSet {
+            if showsLimitedAccessNotice != oldValue { self.updateLimitedAccessNotice() }
+        }
+    }
+    private var limitedAccessNotice: UIHostingController<KNLimitedAccessNotice>?
     
     private var selectedContacts: Set<CNContact> = [] {
         willSet(newValue) {
@@ -71,6 +82,42 @@ class KNContactsPickerController: UITableViewController {
         let spinner = UIActivityIndicatorView(style: .medium)
         spinner.startAnimating()
         self.tableView.backgroundView = spinner
+    }
+    
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        self.sizeLimitedAccessNotice()
+    }
+    
+    private func updateLimitedAccessNotice() {
+        if let notice = limitedAccessNotice {
+            notice.willMove(toParent: nil)
+            self.tableView.tableHeaderView = nil
+            notice.removeFromParent()
+            self.limitedAccessNotice = nil
+        }
+        guard showsLimitedAccessNotice else { return }
+        
+        let notice = UIHostingController(rootView: KNLimitedAccessNotice(settings: settings) { [weak self] in
+            guard let self = self else { return }
+            self.presentationDelegate?.contactPickerNeedsReload(self)
+        })
+        notice.view.backgroundColor = .clear
+        self.addChild(notice)
+        self.tableView.tableHeaderView = notice.view
+        notice.didMove(toParent: self)
+        self.limitedAccessNotice = notice
+        self.sizeLimitedAccessNotice()
+    }
+    
+    // A table header view doesn't size itself.
+    private func sizeLimitedAccessNotice() {
+        guard let notice = limitedAccessNotice, let header = self.tableView.tableHeaderView else { return }
+        let width = self.tableView.bounds.width
+        let size = CGSize(width: width, height: notice.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height)
+        guard header.frame.size != size else { return }
+        header.frame.size = size
+        self.tableView.tableHeaderView = header
     }
     
     func configureButtons(count: Int) {

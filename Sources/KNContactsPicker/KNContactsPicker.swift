@@ -57,22 +57,25 @@ open class KNContactsPicker: UINavigationController {
         DispatchQueue.global(qos: .userInitiated).async {
             switch settings.pickerContactsSource {
                 case .userProvided:
-                    self.display(KNContactUtils.sortContactsIntoSections(contacts: settings.pickerContactsList, sortingType: settings.displayContactsSortedBy))
+                    self.display(KNContactUtils.sortContactsIntoSections(contacts: settings.pickerContactsList, sortingType: settings.displayContactsSortedBy), limitedAccess: false)
                 case .default:
                     self.requestAndSortContacts(settings: settings)
             }
         }
     }
     
-    private func display(_ outcome: KNSortingOutcome) {
-        DispatchQueue.main.async { self.sortingOutcome = outcome }
+    private func display(_ outcome: KNSortingOutcome, limitedAccess: Bool) {
+        DispatchQueue.main.async {
+            self.sortingOutcome = outcome
+            self.contactPickerController.showsLimitedAccessNotice = limitedAccess
+        }
     }
     
     private func requestAndSortContacts(settings: KNPickerSettings) {
         KNContactsAuthorisation.requestAccess(conditionToEnableContact: settings.conditionToDisplayContact) { rst in
             switch rst {
                 case .success(let resultContacts):
-                    self.display(KNContactUtils.sortContactsIntoSections(contacts: resultContacts, sortingType: settings.displayContactsSortedBy))
+                    self.display(KNContactUtils.sortContactsIntoSections(contacts: resultContacts, sortingType: settings.displayContactsSortedBy), limitedAccess: KNContactsAuthorisation.isLimited)
                     
                 case .failure(let failureReason):
                     if failureReason != .pendingAuthorisation {
